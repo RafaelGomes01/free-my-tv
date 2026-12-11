@@ -706,9 +706,12 @@
     d.innerHTML = '';
     drawerItems = [];
     var shown = orderedInputs(), named = [], rest = [];
-    // TV dos pais: inputs with a name of their own get a tile each; the others share one "Other inputs" tile (a list).
+    // TV dos pais: inputs with a name of their own get a tile each, then the next ones up to DIRECT_INPUTS tiles; the
+    // others share one "Inputs" tile (a list), so the inputs and the shortcuts are three and three.
     for (var s0 = 0; s0 < shown.length; s0++) (Prefs.inputName(shown[s0].key) ? named : rest).push(shown[s0]);
-    if (!named.length || rest.length < 2) { named = shown; rest = []; }
+    while (named.length < DIRECT_INPUTS && rest.length) named.push(rest.shift());
+    named.sort(function (a, b) { return shown.indexOf(a) - shown.indexOf(b); });
+    if (rest.length < 2) { named = named.concat(rest); rest = []; }
     otherInputs = rest;
     for (var i = 0; i < named.length; i++) {
       var x = named[i];
@@ -720,7 +723,8 @@
     drawerItems.push({label: tr('Home Settings'), symbol: 'settings', run: openSettings});
     if (TV.canOpenSettings) drawerItems.push({label: tr('TV Settings'), symbol: 'tv_settings', run: tvSettings});
     var n = drawerItems.length, gap = 18, groupGap = 56, groups = drawerInputs > 0 && drawerInputs < n ? 2 : 1;
-    var tw = Math.min(230, (1760 - Math.max(0, n - groups) * gap - (groups - 1) * groupGap) / Math.max(1, n));
+    // TV dos pais: no 230 px cap, so the tiles fill the row (three inputs and three shortcuts, split evenly).
+    var tw = (1760 - Math.max(0, n - groups) * gap - (groups - 1) * groupGap) / Math.max(1, n);
     var xPos = 80;
     for (var k = 0; k < n; k++) {
       if (k === drawerInputs && k > 0) {
@@ -1200,7 +1204,7 @@
 
   // MARK: - Other inputs (TV dos pais): the inputs without a name of their own, in a list
 
-  var otherInputs = [];
+  var otherInputs = [], DIRECT_INPUTS = 2;
 
   function renderOther() {
     var box = $('otherpick').firstChild;
