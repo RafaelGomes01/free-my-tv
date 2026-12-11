@@ -852,7 +852,8 @@
   }
 
   function renderCalendar(card) {
-    var c = calendarParts(), width = parseFloat(card.style.width), agenda = width >= 740;
+    // TV dos pais: no appointments area; the month takes the whole card.
+    var c = calendarParts(), width = parseFloat(card.style.width), agenda = false;
     var monthW = agenda ? 440 : width;
     el('div', 'head', card, c.title);
     var grid = el('div', 'grid', card), cw = (monthW - 34 - 30) / 7;
