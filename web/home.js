@@ -497,6 +497,8 @@
     if (!resting() && $('title').textContent !== greeting()) $('title').textContent = greeting();
   }, 60000);
 
+  var NO_TOP_BUTTONS = true;
+
   function renderTop() {
     $('title').textContent = greeting();
     var tabs = $('tabs');
@@ -508,6 +510,7 @@
     }
     var buttons = $('buttons');
     buttons.innerHTML = '';
+    if (NO_TOP_BUTTONS) return;   // TV dos pais: no round buttons at the top (the drawer has the inputs and settings)
     var own = Prefs.boxInput() !== 'live';
     var defs = [[own ? 'tv' : 'live_tv', own ? boxLabel() : tr('light|Live TV')], ['hdmi', tr('HDMI Inputs')], ['settings', tr('light|Settings')]];
     for (var b = 0; b < 3; b++) {
@@ -536,7 +539,7 @@
     var holder = $('cards');
     setClass(body, 'no-picks', !list.length);
     setClass(body, 'no-key', !Data.hasKey());   // as on Android: no title or tabs that could never show anything
-    if (!Data.hasKey() && st.zone === Z.TOP && st.top < 3) st.top = 3;
+    if (!Data.hasKey() && st.zone === Z.TOP && st.top < 3) { if (NO_TOP_BUTTONS) st.zone = Z.SHELF; else st.top = 3; }
     var same = list.length === cards.length;
     for (var i = 0; same && i < list.length; i++) same = list[i].id === cards[i].id && list[i].backdrop === cards[i].backdrop && list[i].meta === cards[i].meta;
     if (same && holder.children.length === list.length) return;
@@ -1869,7 +1872,8 @@
         else if (dy > 0) { openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
-          else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : 3; }
+          else if (Data.hasKey()) { st.zone = Z.TOP; st.top = st.tab; }
+          else if (!NO_TOP_BUTTONS) { st.zone = Z.TOP; st.top = 3; }   // without tabs or buttons, nothing is up there
         }
         break;
       case Z.CARDS:
@@ -1879,7 +1883,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(5, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(NO_TOP_BUTTONS ? 2 : 5, st.top + dx));   // without the picks the tabs can't hold focus
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
