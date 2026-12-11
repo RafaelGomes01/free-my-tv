@@ -714,7 +714,7 @@
       var x = named[i];
       drawerItems.push({label: x.label || tr('Live TV'), symbol: x.symbol, off: !x.connected, run: launcher(x.id, x.label)});
     }
-    if (rest.length) drawerItems.push({label: tr('Other inputs'), symbol: 'hdmi', run: openOtherInputs});
+    if (rest.length) drawerItems.push({label: tr('Inputs'), symbol: 'hdmi', run: openOtherInputs});
     drawerInputs = drawerItems.length;
     drawerItems.push({label: tr('All Apps'), symbol: 'apps', run: openApps});
     drawerItems.push({label: tr('Home Settings'), symbol: 'settings', run: openSettings});
@@ -1207,7 +1207,7 @@
     box.innerHTML = '';
     var title = el('div', 'title', box);
     sym('hdmi', title);
-    title.appendChild(document.createTextNode(tr('Other inputs')));
+    title.appendChild(document.createTextNode(tr('Inputs')));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
     list.style.height = Math.min(otherInputs.length, 7) * 78 + 'px';
     for (var i = 0; i < otherInputs.length; i++) {
@@ -1305,7 +1305,7 @@
     ['gamepad', 'playstation', 'ps5', 'ps4', 'ps3', 'xbox', 'nintendo', 'switch', 'steam deck', 'console', 'game'],
     ['play', 'apple tv', 'chromecast', 'fire tv', 'firetv', 'roku', 'shield', 'mi box', 'tv box', 'tvbox', 'stick', 'streaming', 'google tv', 'android tv'],
     ['speaker', 'soundbar', 'sound bar', 'receiver', 'denon', 'yamaha', 'marantz', 'onkyo', 'bose', 'sonos', 'jbl', 'audio', 'home theater'],
-    ['tv', 'cable', 'set-top', 'decoder', 'decodificador', 'tuner', 'sky', 'claro', 'vivo'],
+    ['tv', 'caixinha', 'cable', 'set-top', 'decoder', 'decodificador', 'tuner', 'sky', 'claro', 'vivo'],
     ['computer', 'pc', 'computador', 'laptop', 'notebook', 'portátil', 'mac', 'desktop']
   ];
 
