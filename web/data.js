@@ -59,6 +59,8 @@ var Place = (function () {
 var Prefs = (function () {
   'use strict';
   var KEY = 'fmtv.prefs';
+  // TV dos pais: the box on HDMI 1 is the "Caixinha" until a name is given on the TV.
+  var INPUT_NAMES = {hdmi1: 'Caixinha'};
   var v = {};
   try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
@@ -107,12 +109,12 @@ var Prefs = (function () {
     /** The input the first top button opens, picked on the TV (Home Settings > Live TV button): 'live' (Live TV)
      * or 'hdmi1'..'hdmi4'. */
     boxInput: function () {
-      var k = String(pick('boxInput', 'live')).toLowerCase();
+      var k = String(pick('boxInput', 'hdmi1')).toLowerCase();   // TV dos pais: the first top button opens the Caixinha
       return /^hdmi[1-4]$/.test(k) ? k : 'live';
     },
     /** The Live TV tile in the drawer's inputs, on until turned off on a TV with no antenna; the first top button
      * still opens it. Home Settings > Inputs carries the choice over: this says it only until that's used. */
-    liveInput: function () { return pick('liveInput', true) !== false; },
+    liveInput: function () { return pick('liveInput', false) !== false; },   // TV dos pais: no Live TV tile
     /** The drawer's inputs in the person's order (Home Settings > Inputs): the shown ones' keys, an input the TV
      * no longer lists keeping its place. Null until the editor is used: the TV's own order then. */
     inputsOrder: function () { var a = pick('inputsOrder', null); return a instanceof Array ? a : null; },
@@ -137,9 +139,9 @@ var Prefs = (function () {
     /** Fork: the calendar card beside the weather (the month and today's appointments). */
     calendar: function () { return pick('calendar', true) !== false; },
     /** Fork: a name given to an input in Home Settings > Inputs (hold OK), by its key ('hdmi2'); empty: the TV's own. */
-    inputName: function (key) { var n = pick('inputNames', {}) || {}; return String(n[key] || ''); },
+    inputName: function (key) { var n = pick('inputNames', INPUT_NAMES) || {}; return String(n[key] || ''); },
     setInputName: function (key, name) {
-      var n = pick('inputNames', {}) || {}, copy = {};
+      var n = pick('inputNames', INPUT_NAMES) || {}, copy = {};
       for (var k in n) if (n.hasOwnProperty(k)) copy[k] = n[k];
       name = String(name || '').replace(/^\s+|\s+$/g, '');
       if (name) copy[key] = name; else delete copy[key];

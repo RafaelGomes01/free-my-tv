@@ -416,11 +416,11 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', TEXT: 'text'};
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0, text: 0};
+  var Z = {TOP: 'top', CARDS: 'cards', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', TEXT: 'text', OTHER: 'other'};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0, text: 0, other: 0};
   var cards = [];
 
-  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.TEXT; }
+  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.TEXT || st.zone === Z.OTHER; }
 
   function updateFocus() {
     var i, list;
@@ -451,6 +451,7 @@
     focusRows($('citypick'), st.city, st.zone === Z.CITY);
     focusRows($('keypick'), st.key, st.zone === Z.KEY);
     focusRows($('textpick'), st.text, st.zone === Z.TEXT);
+    focusRows($('otherpick'), st.other, st.zone === Z.OTHER);
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
     followSoon();
   }
@@ -701,11 +702,16 @@
     var d = $('drawer');
     d.innerHTML = '';
     drawerItems = [];
-    var shown = orderedInputs();
-    for (var i = 0; i < shown.length; i++) {
-      var x = shown[i];
+    var shown = orderedInputs(), named = [], rest = [];
+    // TV dos pais: inputs with a name of their own get a tile each; the others share one "Other inputs" tile (a list).
+    for (var s0 = 0; s0 < shown.length; s0++) (Prefs.inputName(shown[s0].key) ? named : rest).push(shown[s0]);
+    if (!named.length || rest.length < 2) { named = shown; rest = []; }
+    otherInputs = rest;
+    for (var i = 0; i < named.length; i++) {
+      var x = named[i];
       drawerItems.push({label: x.label || tr('Live TV'), symbol: x.symbol, off: !x.connected, run: launcher(x.id, x.label)});
     }
+    if (rest.length) drawerItems.push({label: tr('Other inputs'), symbol: 'hdmi', run: openOtherInputs});
     drawerInputs = drawerItems.length;
     drawerItems.push({label: tr('All Apps'), symbol: 'apps', run: openApps});
     drawerItems.push({label: tr('Home Settings'), symbol: 'settings', run: openSettings});
@@ -980,6 +986,7 @@
     setClass($('citypick'), 'open', false);
     setClass($('keypick'), 'open', false);
     setClass($('textpick'), 'open', false);
+    setClass($('otherpick'), 'open', false);
     langHint = null;
     st.zone = Z.SHELF;
     updateFocus();
@@ -1186,6 +1193,42 @@
 
   function closeField(sheet) {
     if (typingIn(sheet)) fieldOf(sheet).blur();
+  }
+
+  // MARK: - Other inputs (TV dos pais): the inputs without a name of their own, in a list
+
+  var otherInputs = [];
+
+  function renderOther() {
+    var box = $('otherpick').firstChild;
+    box.innerHTML = '';
+    var title = el('div', 'title', box);
+    sym('hdmi', title);
+    title.appendChild(document.createTextNode(tr('Other inputs')));
+    var list = el('div', 'list', box), holder = el('div', 'rows', list);
+    list.style.height = Math.min(otherInputs.length, 7) * 78 + 'px';
+    for (var i = 0; i < otherInputs.length; i++) {
+      var x = otherInputs[i], row = el('div', 'row' + (x.connected ? '' : ' dim'), holder, I18N.name(x.label || tr('Live TV')));
+      hover(row, Z.OTHER, i);
+    }
+    el('div', 'hint', box, tr('OK picks, Back cancels.'));
+    updateFocus();
+  }
+
+  function openOtherInputs() {
+    st.zone = Z.OTHER;
+    st.other = 0;
+    renderOther();
+    setClass($('otherpick'), 'open', true);
+    updateFocus();
+  }
+
+  function closeOther(pick) {
+    var x = pick && otherInputs[st.other];
+    setClass($('otherpick'), 'open', false);
+    st.zone = Z.DRAWER;
+    updateFocus();
+    if (x) launcher(x.id, x.label)();
   }
 
   // MARK: - Text (fork): one value typed with the TV's keyboard, for Your name and the inputs' names
@@ -1793,6 +1836,9 @@
       case Z.TEXT:
         activateText();
         return;
+      case Z.OTHER:
+        closeOther(true);
+        return;
       case Z.ABOUT:
         closeAbout();
         return;
@@ -1873,6 +1919,9 @@
       case Z.TEXT:
         if (dy) st.text = Math.max(0, Math.min(1, st.text + dy));
         break;
+      case Z.OTHER:
+        if (dy) st.other = Math.max(0, Math.min(otherInputs.length - 1, st.other + dy));
+        break;
     }
     updateFocus();
   }
@@ -1891,6 +1940,7 @@
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
     if (st.zone === Z.TEXT) { closeText(false); return; }
+    if (st.zone === Z.OTHER) { closeOther(false); return; }
     if (sheetOpen()) { closeSheets(); return; }
     if (st.zone === Z.DRAWER) { closeDrawer(); return; }
     if (st.zone !== Z.SHELF && shelf.length) { st.zone = Z.SHELF; updateFocus(); return; }
@@ -1900,7 +1950,7 @@
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
     node.onmouseover = function () {
-      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.TEXT))) return;
+      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.TEXT || zone === Z.OTHER))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
@@ -1917,6 +1967,7 @@
       else if (zone === Z.CITY) st.city = index;
       else if (zone === Z.KEY) st.key = index;
       else if (zone === Z.TEXT) st.text = index;
+      else if (zone === Z.OTHER) st.other = index;
       updateFocus();
     };
     node.onclick = function () { node.onmouseover(); activate(); };
