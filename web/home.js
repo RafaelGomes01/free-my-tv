@@ -2182,6 +2182,36 @@
     return true;   // anything else types into the field
   }
 
+  // MARK: - Background photos (TV dos pais): photos.local, packed by the build, a new one every minute
+
+  var PHOTOS = (window.CONFIG && CONFIG.photos) || [], photoOrder = [], photoAt = 0, photoLayer = 0;
+
+  function nextPhoto() {
+    if (!PHOTOS.length) return;
+    if (photoAt >= photoOrder.length) {   // a new random order each round, never the same photo twice in a row
+      var last = photoOrder[photoOrder.length - 1];
+      photoOrder = PHOTOS.slice();
+      for (var i = photoOrder.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = photoOrder[i]; photoOrder[i] = photoOrder[j]; photoOrder[j] = t; }
+      if (photoOrder.length > 1 && photoOrder[0] === last) photoOrder.push(photoOrder.shift());
+      photoAt = 0;
+    }
+    var name = photoOrder[photoAt++], img = new Image();
+    img.onload = function () {
+      var layers = $('photos').children, show = layers[1 - photoLayer], hide = layers[photoLayer];
+      show.style.backgroundImage = 'url("photos/' + encodeURI(name) + '")';
+      setClass(show, 'on', true);
+      setClass(hide, 'on', false);
+      photoLayer = 1 - photoLayer;
+    };
+    img.src = 'photos/' + encodeURI(name);
+  }
+
+  if (PHOTOS.length) {
+    setClass(body, 'with-photos', true);
+    nextPhoto();
+    setInterval(function () { if (!resting()) nextPhoto(); }, 60000);
+  }
+
   // MARK: - Start
 
   function renderAll() {
