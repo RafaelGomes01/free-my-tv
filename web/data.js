@@ -129,6 +129,19 @@ var Prefs = (function () {
       var c = String(pick('clockFormat', CONFIG.clockFormat));
       return c === '24' || c === '12' ? c : 'auto';
     },
+    /** Fork: the name the top title greets ("Good morning, {name}"); empty greets without one. */
+    userName: function () { return String(pick('userName', '') || '').replace(/^\s+|\s+$/g, ''); },
+    /** Fork: the calendar card beside the weather (the month and today's appointments). */
+    calendar: function () { return pick('calendar', true) !== false; },
+    /** Fork: a name given to an input in Home Settings > Inputs (hold OK), by its key ('hdmi2'); empty: the TV's own. */
+    inputName: function (key) { var n = pick('inputNames', {}) || {}; return String(n[key] || ''); },
+    setInputName: function (key, name) {
+      var n = pick('inputNames', {}) || {}, copy = {};
+      for (var k in n) if (n.hasOwnProperty(k)) copy[k] = n[k];
+      name = String(name || '').replace(/^\s+|\s+$/g, '');
+      if (name) copy[key] = name; else delete copy[key];
+      this.set('inputNames', copy);
+    },
     set: function (name, value) { v[name] = value; save(); this.version++; },
     setCoin: function (i, on) {
       var c = (pick('coins', null) || [true, true, true, true]).slice();

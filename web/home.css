@@ -316,7 +316,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 #clock .date { display: block; font-size: 40px; font-weight: 500; letter-spacing: 0; margin-top: 18px; color: #6E6E73; }
 .no-picks #clock { display: block; }
-.no-key #title, .no-key #tabs { visibility: hidden; }
+.no-key #tabs { visibility: hidden; }   /* fork: the title is the greeting, so it stays without the picks */
 .night #clock { color: #F5F5F7; }
 .night #clock .date { color: rgba(245, 245, 247, 0.62); }
 
@@ -462,6 +462,25 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .night #weather .range, .night #weather .extra, .night #weather .hour .t, .night #weather .hour .low, .night #weather .sun { color: rgba(255, 255, 255, 0.68); }
 .night #weather .split { background: rgba(255, 255, 255, 0.14); }
 
+/* Fork: the calendar card: the month on the start side, today's appointments beside it */
+#calendar .grid { position: absolute; left: 34px; top: 76px; height: 210px; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+#calendar .wd { position: absolute; top: 0; text-align: center; font-size: 21px; font-weight: 600; color: #6E6E73; }
+#calendar .day { position: absolute; text-align: center; font-size: 21px; font-weight: 500; }
+#calendar .day.today { color: #FFF; font-weight: 700; }
+#calendar .day.today:before { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 17px; background: #1D1D1F; z-index: -1; }
+#calendar .day.today { z-index: 0; }
+#calendar .split { position: absolute; top: 34px; bottom: 34px; width: 2px; background: rgba(0, 0, 0, 0.1); }
+#calendar .agenda { position: absolute; top: 0; right: 34px; bottom: 0; }
+#calendar .agenda .head { left: 0; }
+#calendar .agenda .none { position: absolute; left: 0; top: 86px; font-size: 23px; font-weight: 500; color: #6E6E73; white-space: nowrap; }
+#calendar .event { position: relative; top: 86px; height: 48px; font-size: 25px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#calendar .event .t { color: #6E6E73; margin-right: 16px; -webkit-font-feature-settings: 'tnum'; font-feature-settings: 'tnum'; }
+.night #calendar .wd, .night #calendar .agenda .none, .night #calendar .event .t { color: rgba(255, 255, 255, 0.68); }
+.night #calendar .day.today { color: #1D1D1F; }
+.night #calendar .day.today:before { background: #F5F5F7; }
+.night #calendar .split { background: rgba(255, 255, 255, 0.14); }
+.rtl #calendar .grid { left: auto; right: 34px; }
+
 #prices .coin { position: absolute; left: 34px; right: 34px; height: 40px; font-size: 29px; font-weight: 500; white-space: nowrap; }
 #prices .coin svg { position: absolute; left: 2px; top: 6px; width: 26px; height: 26px; fill: #6E6E73; }
 #prices .coin .n { position: absolute; left: 50px; top: 0; }
@@ -510,7 +529,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cell.focus .face { -webkit-transform: scale(1.08); transform: scale(1.08); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.4); }
 .cell.focus .label { color: #FFF; }
 
-#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box {
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #textpick .box, #about .box {
   position: absolute;
   left: 560px;
   top: 150px;
@@ -533,7 +552,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .box .row .value .sym { width: 26px; height: 26px; vertical-align: -3px; }
 .box .row.dim { color: rgba(255, 255, 255, 0.4); }
 #about .row .value { font-feature-settings: 'tnum'; }
-#citypick .row.field input, #keypick .row.field input {
+#citypick .row.field input, #keypick .row.field input, #textpick .row.field input {
   width: 100%;
   height: 70px;
   margin: 0;
@@ -545,14 +564,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font: inherit;
   line-height: 70px;
 }
-#citypick .row.field, #keypick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
-#citypick .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
-#citypick .row.field input::placeholder, #keypick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
+#citypick .row.field, #keypick .row.field, #textpick .row.field { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
+#citypick .row.field input::-webkit-input-placeholder, #keypick .row.field input::-webkit-input-placeholder, #textpick .row.field input::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.4); }
+#citypick .row.field input::placeholder, #keypick .row.field input::placeholder, #textpick .row.field input::placeholder { color: rgba(255, 255, 255, 0.4); }
 #citypick .row { overflow: hidden; text-overflow: ellipsis; }
 #about .row .value.cut { overflow: hidden; text-overflow: ellipsis; }
 .box .hint { padding: 14px 18px 0; font-size: 22px; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
 .box .hint.warn { color: #FFC266; }
 .box .hint.steps { white-space: pre-line; line-height: 1.4; }
+.box .hint.second { padding-top: 6px; }
 .toggle { position: absolute; right: 24px; top: 13px; width: 78px; height: 44px; border-radius: 22px; background: #3A3D45; -webkit-transition: background-color 0.14s; transition: background-color 0.14s; }
 .toggle::after { content: ''; position: absolute; left: 4px; top: 4px; width: 36px; height: 36px; border-radius: 18px; background: #FFF; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); -webkit-transition: -webkit-transform 0.14s; transition: transform 0.14s; }
 .toggle.on { background: #3FD69B; }

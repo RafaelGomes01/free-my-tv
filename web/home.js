@@ -416,11 +416,11 @@
 
   // MARK: - Focus
 
-  var Z = {TOP: 'top', CARDS: 'cards', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about'};
-  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0};
+  var Z = {TOP: 'top', CARDS: 'cards', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about', TEXT: 'text'};
+  var st = {zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0, text: 0};
   var cards = [];
 
-  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT; }
+  function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT || st.zone === Z.TEXT; }
 
   function updateFocus() {
     var i, list;
@@ -450,6 +450,7 @@
     if (langHint) langHint.textContent = I18N.digits((st.lang + 1) + ' / ' + languageChoices().length) + '  ·  ' + tr('OK picks, Back cancels.');
     focusRows($('citypick'), st.city, st.zone === Z.CITY);
     focusRows($('keypick'), st.key, st.zone === Z.KEY);
+    focusRows($('textpick'), st.text, st.zone === Z.TEXT);
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
     followSoon();
   }
@@ -482,8 +483,21 @@
 
   var TAB_KIND = [null, 'movie', 'tv'];
 
+  /** Fork: the top title greets by the time of day, with the name from Home Settings > Your name. */
+  function greeting() {
+    var h = new Date().getHours(), name = Prefs.userName();
+    var part = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 20 ? 'afternoon' : 'evening';
+    if (!name) return part === 'morning' ? tr('Good morning') : part === 'afternoon' ? tr('Good afternoon') : tr('Good evening');
+    return part === 'morning' ? trf('Good morning, {name}', {name: name})
+      : part === 'afternoon' ? trf('Good afternoon, {name}', {name: name}) : trf('Good evening, {name}', {name: name});
+  }
+
+  setInterval(function () {
+    if (!resting() && $('title').textContent !== greeting()) $('title').textContent = greeting();
+  }, 60000);
+
   function renderTop() {
-    $('title').textContent = tr('For You');
+    $('title').textContent = greeting();
     var tabs = $('tabs');
     tabs.innerHTML = '';
     var names = [tr('Explore'), tr('Movies'), tr('Shows')];
@@ -499,7 +513,7 @@
       var r = el('button', 'round' + (b === 2 ? ' last' : ''), buttons);
       startAt(r, 1596 + 88 * b);   // the buttons sit at the end edge of the screen: the right, or the left when mirrored
       sym(defs[b][0], r);
-      el('div', 'tip', r, defs[b][1]);
+      if (b < 2) el('div', 'tip', r, defs[b][1]);   // fork: the gear shows no name when focused
       hover(r, Z.TOP, 3 + b);
     }
   }
@@ -723,6 +737,24 @@
     for (var o = 0; o < old.length; o++) d.removeChild(old[o]);
     var wx = Prefs.weather(), coins = Data.activeCoins(), qt = coins.length > 0;
     var split = 80 + 1760 * 0.585;
+    if (Prefs.calendar()) {
+      // Fork: with the calendar, the cards that are on share the row in equal parts (weather, calendar, quotes).
+      var parts = [], g = 32;
+      if (wx) parts.push('weather');
+      parts.push('calendar');
+      if (qt) parts.push('prices');
+      var pw = (1760 - g * (parts.length - 1)) / parts.length;
+      for (var pi = 0; pi < parts.length; pi++) {
+        var card = el('div', 'panel glass', d);
+        card.id = parts[pi];
+        startAt(card, 80 + (pw + g) * pi);
+        card.style.width = pw + 'px';
+        if (parts[pi] === 'weather') renderWeather(card);
+        else if (parts[pi] === 'calendar') renderCalendar(card);
+        else renderPrices(card, coins);
+      }
+      return;
+    }
     if (wx) {
       var w = el('div', 'panel glass', d);
       w.id = 'weather';
@@ -759,8 +791,12 @@
     el('div', 'range', card, trf('H:{max}', {max: Data.degrees(w.max)}) + '   ' + trf('L:{min}', {min: Data.degrees(w.min)}));
     el('div', 'split', card);
     // Home Settings → Forecast: the next 6 hours or the next 5 days (the hours until a forecast has days).
-    var days = Prefs.forecast() === 'days' && w.days && w.days.length > 0, list = days ? w.days : w.hours, n = days ? 5 : 6;
-    var hours = el('div', 'hours', card), width = parseFloat(card.style.width) - 30 - 422, hw = width / n;
+    var days = Prefs.forecast() === 'days' && w.days && w.days.length > 0, list = days ? w.days : w.hours;
+    var width = parseFloat(card.style.width) - 30 - 422;
+    // Fork: as many hours or days as fit (the card can be half or a third of the row); none: only the current weather.
+    var n = Math.min(days ? 5 : 6, Math.floor(width / 120));
+    if (n < 1) return;
+    var hours = el('div', 'hours', card), hw = width / n;
     for (var i = 0; list && i < list.length && i < n; i++) {
       var h = el('div', 'hour', hours), x = list[i];
       startAt(h, hw * i);
@@ -776,6 +812,71 @@
   }
 
   var extraShown = '', extraKey = '';
+
+  // MARK: - Calendar (fork): the month, today in a filled circle, and today's appointments (none linked yet)
+
+  function calendarParts() {
+    var now = new Date(), loc = I18N.locale(), title, names = [];
+    try { title = now.toLocaleDateString(loc, {month: 'long', year: 'numeric'}); } catch (e) { title = formatDate('format|EEEE, MMMM d', now.getTime()); }
+    title = title.charAt(0).toUpperCase() + title.slice(1);
+    // Sunday first where the TV's country does it (Brazil, the US…), Monday elsewhere.
+    var sunday = /-(BR|US|CA|MX|JP|IL|PH|KR|TW|HK|IN)\b/i.test(loc), first = sunday ? 0 : 1;
+    var ref = new Date(2023, 0, 1 + first);   // 1 Jan 2023 was a Sunday
+    for (var i = 0; i < 7; i++) {
+      var day = new Date(ref.getFullYear(), 0, ref.getDate() + i), n;
+      try { n = day.toLocaleDateString(loc, {weekday: 'narrow'}); } catch (e2) { n = formatDate('format|EEE', day.getTime()); }
+      names.push(n.replace('.', '').charAt(0).toUpperCase());
+    }
+    var start = new Date(now.getFullYear(), now.getMonth(), 1);
+    var offset = (start.getDay() - first + 7) % 7, days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return {title: title, names: names, offset: offset, days: days, today: now.getDate(),
+      todayTitle: trf('Today · {day}', {day: todayName(now, loc)})};
+  }
+
+  /** "sexta-feira, 11": the weekday and the day, short enough for the agenda's head. */
+  function todayName(now, loc) {
+    try { return now.toLocaleDateString(loc, {weekday: 'long', day: 'numeric'}); } catch (e) { return formatDate('format|EEE', now.getTime()) + ' ' + now.getDate(); }
+  }
+
+  function renderCalendar(card) {
+    var c = calendarParts(), width = parseFloat(card.style.width), agenda = width >= 740;
+    var monthW = agenda ? 440 : width;
+    el('div', 'head', card, c.title);
+    var grid = el('div', 'grid', card), cw = (monthW - 34 - 30) / 7;
+    grid.style.width = (monthW - 34 - 30) + 'px';
+    for (var i = 0; i < 7; i++) {
+      var h = el('div', 'wd', grid, c.names[i]);
+      h.style.left = (cw * i) + 'px';
+      h.style.width = cw + 'px';
+    }
+    var weeks = Math.ceil((c.offset + c.days) / 7), rowH = Math.min(30, 170 / Math.max(5, weeks));
+    for (var d = 1; d <= c.days; d++) {
+      var cell = c.offset + d - 1, n = el('div', 'day' + (d === c.today ? ' today' : ''), grid, I18N.digits(d));
+      n.style.left = (cw * (cell % 7)) + 'px';
+      n.style.width = cw + 'px';
+      n.style.top = (36 + rowH * Math.floor(cell / 7)) + 'px';
+      n.style.height = n.style.lineHeight = rowH + 'px';
+    }
+    if (!agenda) return;
+    var split = el('div', 'split', card);
+    split.style.left = (monthW - 1) + 'px';
+    var side = el('div', 'agenda', card);
+    side.style.left = (monthW + 30) + 'px';
+    el('div', 'head', side, c.todayTitle);
+    var events = Data.agenda ? Data.agenda() : [];
+    if (!events.length) { el('div', 'none', side, tr('No appointments today')); return; }
+    for (var e = 0; e < events.length && e < 4; e++) {
+      var row = el('div', 'event', side);
+      el('span', 't', row, events[e].time);
+      el('span', 'n', row, events[e].title);
+    }
+  }
+
+  // The calendar's day turns at midnight: the card is drawn again when the date it shows is no longer today's.
+  var calendarDay = new Date().getDate();
+  setInterval(function () {
+    if (new Date().getDate() !== calendarDay) { calendarDay = new Date().getDate(); if (!resting() && Prefs.calendar()) renderPanels(); }
+  }, 60000);
 
   /**
    * The line under the condition, part by part: rain in the next two hours, the UV index by day, the air quality from
@@ -875,8 +976,10 @@
     setClass($('about'), 'open', false);
     closeField('citypick');
     closeField('keypick');
+    closeField('textpick');
     setClass($('citypick'), 'open', false);
     setClass($('keypick'), 'open', false);
+    setClass($('textpick'), 'open', false);
     langHint = null;
     st.zone = Z.SHELF;
     updateFocus();
@@ -911,6 +1014,14 @@
         step: function () { Prefs.set('hideAnimation', !Prefs.hideAnimation()); Data.refresh(); }},
       {label: tr('Watch from the screensaver'), toggle: Prefs.saverWatch(),
         step: function () { Prefs.set('saverWatch', !Prefs.saverWatch()); }},
+      {label: tr('Your name'), value: Prefs.userName() || '—', opens: true, name: true,
+        step: function (d) {
+          if (d < 0) return;
+          openText(tr('Your name'), Prefs.userName(), tr('Type your name'), function (v) { Prefs.set('userName', v); renderTop(); },
+            function () { openSettings(); for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].name) st.row = i; updateFocus(); });
+        }},
+      {label: tr('Calendar widget'), toggle: Prefs.calendar(),
+        step: function () { Prefs.set('calendar', !Prefs.calendar()); renderPanels(); }},
       {label: tr('Weather widget'), toggle: Prefs.weather(),
         step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }},
       {label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
@@ -1083,6 +1194,101 @@
 
   function closeField(sheet) {
     if (typingIn(sheet)) fieldOf(sheet).blur();
+  }
+
+  // MARK: - Text (fork): one value typed with the TV's keyboard, for Your name and the inputs' names
+
+  var textSave = null, textBack = null, textTitle = '', textHint = '';
+
+  function renderText(value) {
+    var box = $('textpick').firstChild;
+    box.innerHTML = '';
+    el('div', 'title', box, textTitle);
+    var list = el('div', 'list', box), holder = el('div', 'rows', list);
+    list.style.height = 2 * 78 + 'px';
+    textField(holder, Z.TEXT, value, textHint, textTitle);
+    var save = el('div', 'row', holder, tr('Save'));
+    forward(el('span', 'value', save));
+    hover(save, Z.TEXT, 1);
+    el('div', 'hint', box, tr('OK picks, Back cancels.'));
+    updateFocus();
+  }
+
+  /** Opens the sheet over whatever is open; save(value) on Save or the keyboard's Done, then back() either way. */
+  function openText(title, value, hint, save, back) {
+    setClass($('settings'), 'open', false);
+    setClass($('shelfedit'), 'open', false);
+    textTitle = title;
+    textHint = hint;
+    textSave = save;
+    textBack = back;
+    st.zone = Z.TEXT;
+    st.text = 0;
+    renderText(value || '');
+    setClass($('textpick'), 'open', true);
+    openField('textpick');
+  }
+
+  function closeText(keep) {
+    var f = fieldOf('textpick'), value = f ? f.value : '';
+    closeField('textpick');
+    setClass($('textpick'), 'open', false);
+    if (keep && textSave) textSave(value);
+    var then = textBack;
+    textSave = textBack = null;
+    if (then) then();
+  }
+
+  function activateText() {
+    if (st.text === 0) openField('textpick');
+    else closeText(true);
+  }
+
+  /** Fork: Home Settings > Inputs, hold OK on an input: its name ("PS5"); empty goes back to the TV's own. */
+  function renameInput() {
+    var x = inputsEditList().rows[st.edit];
+    if (!x || x.key === 'live') return;
+    var key = x.key, tvName = 'HDMI ' + key.replace('hdmi', '');
+    openText(tr('Input name'), Prefs.inputName(key), tvName, function (v) {
+      Prefs.setInputName(key, v);
+      applyInputNames();
+      renderDrawer();
+      renderTop();
+    }, function () {
+      st.zone = Z.EDIT;
+      renderEdit();
+      setClass($('shelfedit'), 'open', true);
+      updateFocus();
+    });
+  }
+
+  /** The words in a device's name that pick its icon, as on Android (HomeApps.DEVICE_WORDS). */
+  var DEVICE_WORDS = [
+    ['gamepad', 'playstation', 'ps5', 'ps4', 'ps3', 'xbox', 'nintendo', 'switch', 'steam deck', 'console', 'game'],
+    ['play', 'apple tv', 'chromecast', 'fire tv', 'firetv', 'roku', 'shield', 'mi box', 'tv box', 'tvbox', 'stick', 'streaming', 'google tv', 'android tv'],
+    ['speaker', 'soundbar', 'sound bar', 'receiver', 'denon', 'yamaha', 'marantz', 'onkyo', 'bose', 'sonos', 'jbl', 'audio', 'home theater'],
+    ['tv', 'cable', 'set-top', 'decoder', 'decodificador', 'tuner', 'sky', 'claro', 'vivo'],
+    ['computer', 'pc', 'computador', 'laptop', 'notebook', 'portátil', 'mac', 'desktop']
+  ];
+
+  function deviceSymbol(name) {
+    var n = String(name || '').toLowerCase();
+    for (var g = 0; g < DEVICE_WORDS.length; g++) {
+      for (var w = 1; w < DEVICE_WORDS[g].length; w++) if (n.indexOf(DEVICE_WORDS[g][w]) >= 0) return DEVICE_WORDS[g][0];
+    }
+    return 'hdmi';
+  }
+
+  /** The names given in Home Settings > Inputs, over the TV's own ("HDMI 2"), and the icon they call for. */
+  function applyInputNames() {
+    for (var i = 0; i < inputs.length; i++) {
+      var x = inputs[i];
+      if (x.key === 'live') continue;
+      if (x.tvLabel === undefined) { x.tvLabel = x.label; x.tvSymbol = x.symbol; }
+      var own = Prefs.inputName(x.key);
+      x.label = own || x.tvLabel;
+      x.symbol = own ? deviceSymbol(own) : x.tvSymbol;
+    }
   }
 
   // MARK: - City: typed with the TV's keyboard, found by Open-Meteo, as on Android (the weather is for its coordinates)
@@ -1374,7 +1580,10 @@
       if (at >= 0) sym('check', place).style[rtl ? 'marginRight' : 'marginLeft'] = '16px';   // shown: a check, as in the pickers
       hover(row, Z.EDIT, i);
     }
-    if (forInputs) el('div', 'hint', box, tr('OK shows or hides an input. ← → change the order.'));
+    if (forInputs) {
+      el('div', 'hint', box, tr('OK shows or hides an input. ← → change the order.'));
+      el('div', 'hint second', box, tr('Hold OK to rename an input.'));   // fork
+    }
     else el('div', 'hint', box, tr('OK adds or removes an app. ← → change the order.'));
     updateFocus();
   }
@@ -1558,6 +1767,7 @@
         if (st.top < 3) return;
         if (st.top === 3) { var box2 = boxTV(); if (box2) launcher(box2.id, boxLabel())(); }
         else if (st.top === 4) { st.zone = Z.SHELF; openDrawer(); st.drawer = firstPort(); updateFocus(); }
+        else if (TV.canOpenSettings) tvSettings();   // fork: the gear opens the TV's own settings
         else openSettings();
         return;
       case Z.CARDS:
@@ -1587,6 +1797,9 @@
         return;
       case Z.KEY:
         activateKey();
+        return;
+      case Z.TEXT:
+        activateText();
         return;
       case Z.ABOUT:
         closeAbout();
@@ -1665,6 +1878,9 @@
       case Z.KEY:
         if (dy) st.key = Math.max(0, Math.min(keyRows() - 1, st.key + dy));
         break;
+      case Z.TEXT:
+        if (dy) st.text = Math.max(0, Math.min(1, st.text + dy));
+        break;
     }
     updateFocus();
   }
@@ -1682,6 +1898,7 @@
     if (st.zone === Z.CITY) { closeCities(false); return; }
     if (st.zone === Z.KEY) { if (keyAsking) askRemoveKey(false); else closeKey(); return; }
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
+    if (st.zone === Z.TEXT) { closeText(false); return; }
     if (sheetOpen()) { closeSheets(); return; }
     if (st.zone === Z.DRAWER) { closeDrawer(); return; }
     if (st.zone !== Z.SHELF && shelf.length) { st.zone = Z.SHELF; updateFocus(); return; }
@@ -1691,7 +1908,7 @@
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
     node.onmouseover = function () {
-      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT))) return;
+      if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT || zone === Z.TEXT))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
@@ -1707,6 +1924,7 @@
       else if (zone === Z.LANG) st.lang = index;
       else if (zone === Z.CITY) st.city = index;
       else if (zone === Z.KEY) st.key = index;
+      else if (zone === Z.TEXT) st.text = index;
       updateFocus();
     };
     node.onclick = function () { node.onmouseover(); activate(); };
@@ -1873,6 +2091,11 @@
     var k = e.keyCode;
     if (poke(k === TV.keys.ok)) { e.preventDefault(); return; }   // the first press only wakes the screen (or OK watches)
     if (typing(k)) return;
+    if (k === TV.keys.ok && st.zone === Z.EDIT && editKind === 'inputs') {   // fork: hold OK renames
+      if (!okHoldTimer && !okHeld) okHoldTimer = setTimeout(function () { okHoldTimer = 0; okHeld = true; renameInput(); }, 600);
+      e.preventDefault();
+      return;
+    }
     if (k === TV.keys.left) move(-1, 0);
     else if (k === TV.keys.right) move(1, 0);
     else if (k === TV.keys.up) move(0, -1);
@@ -1882,6 +2105,16 @@
     else return;
     e.preventDefault();
   });
+  var okHoldTimer = 0, okHeld = false;
+  document.addEventListener('keyup', function (e) {
+    if (e.keyCode !== TV.keys.ok || (!okHoldTimer && !okHeld)) return;
+    var short = !!okHoldTimer;
+    clearTimeout(okHoldTimer);
+    okHoldTimer = 0;
+    okHeld = false;
+    if (short && st.zone === Z.EDIT) activate();   // a short press: shows or hides the input, as before
+    e.preventDefault();
+  });
   document.addEventListener('mousemove', function () { poke(); });
 
   /**
@@ -1889,9 +2122,9 @@
    * its Cancel or ↑ ↓ leave the field. Samsung's keyboard sends Done as 65376 and Cancel as 65385. True: handled here.
    */
   function typing(k) {
-    var sheet = st.zone === Z.CITY ? 'citypick' : st.zone === Z.KEY ? 'keypick' : '';
+    var sheet = st.zone === Z.CITY ? 'citypick' : st.zone === Z.KEY ? 'keypick' : st.zone === Z.TEXT ? 'textpick' : '';
     if (!sheet || !typingIn(sheet)) return false;
-    if (k === TV.keys.ok || k === 65376) { if (st.zone === Z.CITY) searchCity(); else saveKey(); }
+    if (k === TV.keys.ok || k === 65376) { if (st.zone === Z.CITY) searchCity(); else if (st.zone === Z.TEXT) closeText(true); else saveKey(); }
     else if (k === TV.keys.back || k === 27 || k === 65385) { closeField(sheet); updateFocus(); }
     else if (k === TV.keys.up || k === TV.keys.down) { closeField(sheet); move(0, k === TV.keys.up ? -1 : 1); }
     return true;   // anything else types into the field
@@ -1928,6 +2161,7 @@
       pickShelf();
       TV.inputs(function (list2) {
         inputs = list2;
+        applyInputNames();
         if (done) done();
       });
     });
