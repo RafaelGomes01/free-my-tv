@@ -24,17 +24,30 @@ var TV = (function () {
   // webOS 1 to 3 (2014-2017, Chromium 38) have no deviceMemory, and their sets have 1 to 1.5 GB: lite too.
   var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
   var oldWebos = webos && !navigator.deviceMemory && chrome && parseInt(chrome[1], 10) < 53;
+  // Fork: Home Settings > Animations ('auto' as below, 'smooth' animations without the soft shadows, 'full' all on).
+  // Read straight from the saved prefs: this runs before data.js. Samsungs default to smooth here (the parents' 2022 set).
+  var motion = 'auto';
+  try { motion = (JSON.parse(localStorage.getItem('fmtv.prefs')) || {}).motion || (samsung ? 'smooth' : 'auto'); } catch (e) {}
+  var autoClass = '';
   if (tizen2 || oldWebos || ((webos || samsung) && lowMemory)) {
     // webOS 3 on a 4K set (UH6150) re-rasterized ~300 ms of tiles at each move; with each tile and pick on its own
     // compositor layer that fell to ~8 ms, and the focus can animate again (`layered` in home.css).
-    document.documentElement.className += oldWebos ? ' lite layered' : ' lite';
+    autoClass = oldWebos ? ' lite layered' : ' lite';
   } else if (samsung && navigator.deviceMemory && navigator.deviceMemory <= 2) {
     // Samsungs up to 2 GB keep the animations but not the soft shadows of the parts that move (home.css): a 2021 Frame
     // (QE55LS03A, Tizen 6, 2 GB, ratio 1) froze for up to 360 ms on each move along the picks and dropped 78 frames in
     // 8 moves along the shelf; with flat, at most 75 ms and 13 frames. Not with lite, which has no shadows or
     // animations to spare, and where the layers flat asks for would only take memory.
-    document.documentElement.className += ' flat';
+    autoClass = ' flat';
   }
+
+  /** Fork: applies Home Settings > Animations at once (also at start). */
+  function applyMotion(mode) {
+    var c = (' ' + document.documentElement.className + ' ').replace(/ (lite|layered|flat) /g, ' ').replace(/^\s+|\s+$/g, '');
+    var add = mode === 'full' ? '' : mode === 'smooth' ? (tizen2 ? ' lite' : ' flat') : autoClass;
+    document.documentElement.className = c + add;
+  }
+  applyMotion(motion);
 
   /** One Luna call; done(result) with null on failure. */
   function luna(uri, params, done) {
@@ -705,6 +718,9 @@ var TV = (function () {
      * and 4, where org.tizen.menu freezes the TV (#257): the remote's own Settings button still works there.
      */
     canOpenSettings: !tizen2 && !tizen34,
+
+    /** Fork: Home Settings > Animations, applied without a restart. */
+    applyMotion: applyMotion,
 
     /** Whether a pick of this service ("prime") can open on its title here: Watchmode is asked only then. */
     takesTitle: function (service) { return samsung && !!TITLE_LINKS[service]; },

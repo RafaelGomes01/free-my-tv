@@ -131,6 +131,8 @@ var Prefs = (function () {
     },
     /** Fork: the name the top title greets ("Good morning, {name}"); empty greets without one. */
     userName: function () { return String(pick('userName', '') || '').replace(/^\s+|\s+$/g, ''); },
+    /** Fork: Home Settings > Animations: 'auto', 'smooth' (no soft shadows) or 'full'. Samsungs start on smooth. */
+    motion: function () { var m = pick('motion', TV.name === 'tizen' ? 'smooth' : 'auto'); return m === 'smooth' || m === 'full' ? m : 'auto'; },
     /** Fork: the calendar card beside the weather (the month and today's appointments). */
     calendar: function () { return pick('calendar', true) !== false; },
     /** Fork: a name given to an input in Home Settings > Inputs (hold OK), by its key ('hdmi2'); empty: the TV's own. */

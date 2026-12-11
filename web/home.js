@@ -1004,6 +1004,8 @@
           renderClock();
           renderPanels();
         }},
+      {label: tr('Animations'), value: Prefs.motion() === 'full' ? tr('motion|Full') : Prefs.motion() === 'smooth' ? tr('motion|Smooth') : auto,
+        step: function (d) { cycle('motion', ['auto', 'smooth', 'full'], Prefs.motion(), d); TV.applyMotion(Prefs.motion()); }},
       {label: tr('Dim'), value: dimName(),
         step: function (d) { cycle('dim', ['off', 'low', 'medium', 'high', 'auto'], Prefs.dim(), d); applyDim(); }},
       {label: tr('Screensaver'), value: saverMode() === 'clock' ? tr('Clock') : tr('Photos'),
