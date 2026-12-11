@@ -679,6 +679,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .flat .cell.focus .face { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4) !important; }
 .flat #home, .flat #drawer, .flat #cards, .flat .card, .flat #tiles, .flat .tile { will-change: transform; }
 .flat #top { will-change: opacity; }
+/* Fork: on these sets each move's transition re-rasterizes large areas; shorter ones (measured on a 2022 Q60B, 1.5 GB)
+   halve the frames over 50 ms and feel quicker. */
+.flat #home, .flat #drawer {
+  -webkit-transition: -webkit-transform 0.24s cubic-bezier(0.32, 0.72, 0.2, 1), opacity 0.18s;
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0.2, 1), opacity 0.18s;
+}
+.flat #cards { -webkit-transition-duration: 0.2s; transition-duration: 0.2s; }
+.flat .tile, .flat .card, .flat .key, .flat .tab, .flat .round, .flat .cell .face { -webkit-transition-duration: 0.15s; transition-duration: 0.15s; }
 
 /*
  * MARK: - Right to left (Arabic)
